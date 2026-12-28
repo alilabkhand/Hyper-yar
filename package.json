@@ -1,0 +1,16 @@
+{
+  "name": "jonoobyar-hyperframes-reel-template",
+  "version": "1.0.0",
+  "description": "Free, open-source Persian RTL 9:16 Instagram Reel template powered by HyperFrames conventions, headless Chromium, and FFmpeg.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "python3 scripts/build_job.py --job daryayar-shamal",
+    "render": "node scripts/render.mjs --job daryayar-shamal",
+    "render:preview": "node scripts/render.mjs --job daryayar-shamal --preview",
+    "render:cdp": "python3 scripts/render_cdp.py --job daryayar-shamal"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0"
+  }
+}

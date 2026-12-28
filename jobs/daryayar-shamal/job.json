@@ -1,0 +1,57 @@
+{
+  "id": "daryayar-shamal",
+  "badge": "دریایـار • هواشناسی خلیج فارس",
+  "brand_domain": "jonoobyar.ir",
+  "cta": "نسخه کامل در جنوب‌یار",
+  "fps": 30,
+  "motion_style": "smooth",
+  "stop_motion_fps": 9,
+  "transition": "wipe",
+  "transition_duration": 0.55,
+  "sync_to_audio": true,
+  "palette": {
+    "navy": "#13293D",
+    "gold": "#F4A226",
+    "turquoise": "#00A896",
+    "palm": "#0F5C4D",
+    "cream": "#FAF6EE"
+  },
+  "slides": [
+    {
+      "image": "slides/01.jpg",
+      "kicker": "هشدار دریایی",
+      "title": "باد شمال چیه و کی میاد؟",
+      "subtitle": "راهنمای سریع برای صیادها و سفرهای ساحلی جنوب",
+      "caption": "باد شمال یکی از معروف‌ترین جریان‌های جوی خلیج فارسه که از سمت شمال‌غربی می‌وزه.",
+      "duration": 4.2,
+      "transition": "wipe"
+    },
+    {
+      "image": "slides/02.jpg",
+      "kicker": "جهت و سرعت",
+      "title": "وزش تند از شمال‌غربی",
+      "subtitle": "کاهش رطوبت، اما تلاطم سریع روی آب",
+      "caption": "با شروع شمال، هوا خشک‌تر و خنک‌تر میشه اما سرعت باد خیلی زود موج رو بالا می‌بره.",
+      "duration": 4.5,
+      "transition": "slide"
+    },
+    {
+      "image": "slides/03.jpg",
+      "kicker": "نکته ایمنی",
+      "title": "قبل از حرکت موج رو چک کن",
+      "subtitle": "وضعیت زنده ۹ ساحل جنوب در دریایـار",
+      "caption": "اگر قایق یا برنامه دریا دارید، قبل از حرکت ارتفاع موج و سرعت باد رو تو دریایار ببینید.",
+      "duration": 4.8,
+      "transition": "wipe"
+    },
+    {
+      "image": "slides/04.jpg",
+      "kicker": "جنوب‌یار",
+      "title": "دریا آروم، خبر درست",
+      "subtitle": "همه ابزارهای جنوب، یک‌جا و رایگان",
+      "caption": "برای دیدن گزارش لحظه‌ای دریا و هوا، همین الان سر بزنید به سایت و اپ جنوب‌یار.",
+      "duration": 4.5,
+      "transition": "crossfade"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+name: Render Jonoob-Yar HyperFrames Reel
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "نام پوشه پروژه داخل jobs/ (مثال: daryayar-shamal)"
+        required: false
+        default: "daryayar-shamal"
+        type: string
+      motion_style:
+        description: "حالت حرکت"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - smooth
+          - stop_motion
+      quality:
+        description: "کیفیت خروجی"
+        required: false
+        default: "final"
+        type: choice
+        options:
+          - final
+          - preview
+
+permissions:
+  contents: write
+
+jobs:
+  render-reel:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Resolve job parameters
+        id: params
+        shell: bash
+        run: |
+          JOB="${{ inputs.job }}"
+          [ -z "$JOB" ] && JOB="daryayar-shamal"
+          MOTION="${{ inputs.motion_style }}"
+          [ -z "$MOTION" ] && MOTION="auto"
+          QUALITY="${{ inputs.quality }}"
+          [ -z "$QUALITY" ] && QUALITY="final"
+          echo "job=$JOB" >> "$GITHUB_OUTPUT"
+          echo "motion_style=$MOTION" >> "$GITHUB_OUTPUT"
+          echo "quality=$QUALITY" >> "$GITHUB_OUTPUT"
+
+      - name: Safe auto-unzip any root .zip, delete zip, commit & push [skip ci]
+        shell: bash
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "No .zip files in repo root; continuing with existing files."
+            exit 0
+          fi
+
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends unzip rsync >/dev/null
+
+          for z in "${zips[@]}"; do
+            echo "Extracting $z safely..."
+            rm -rf _unpack && mkdir -p _unpack
+            unzip -oq "$z" -d _unpack
+
+            # Strip single wrapping top-level folder if present
+            SRC="_unpack"
+            entries=(_unpack/*)
+            if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then
+              SRC="${entries[0]}"
+            fi
+
+            rsync -a --exclude='.git/' --exclude='.github/workflows/' "$SRC/" ./
+            rm -rf _unpack "$z"
+          done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: auto-extract uploaded zip [skip ci]"
+            git push
+          fi
+
+      - name: Verify job exists
+        shell: bash
+        run: |
+          if [ ! -f "jobs/${{ steps.params.outputs.job }}/job.json" ]; then
+            echo "No jobs/${{ steps.params.outputs.job }}/job.json found yet. Upload hyperframes-reel-template.zip and push again."
+            exit 1
+          fi
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & Persian font fallback
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core curl
+
+      - name: Download Vazirmatn font (if missing)
+        run: |
+          mkdir -p engine/vendor/fonts
+          BASE="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts"
+          for f in Vazirmatn-Regular.woff2 Vazirmatn-Medium.woff2 Vazirmatn-Bold.woff2 Vazirmatn-ExtraBold.woff2; do
+            if [ ! -s "engine/vendor/fonts/$f" ]; then
+              curl -fsSL "$BASE/$f" -o "engine/vendor/fonts/$f" || true
+            fi
+          done
+          ls -lh engine/vendor/fonts/
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install chromium
+          npx playwright install-deps chromium
+
+      - name: Build job bundle & SRT
+        run: |
+          python3 scripts/build_job.py \
+            --job "${{ steps.params.outputs.job }}" \
+            --motion-style "${{ steps.params.outputs.motion_style }}"
+
+      - name: Render 9:16 MP4 Reel via HyperFrames Chromium pipeline
+        run: |
+          EXTRA=""
+          if [ "${{ steps.params.outputs.quality }}" = "preview" ]; then
+            EXTRA="--preview"
+          fi
+          node scripts/render.mjs --job "${{ steps.params.outputs.job }}" $EXTRA --out-dir out
+
+      - name: Upload Reel MP4, SRT, and cover PNG
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ steps.params.outputs.job }}
+          path: |
+            out/${{ steps.params.outputs.job }}-reel.mp4
+            out/${{ steps.params.outputs.job }}-captions.srt
+            out/${{ steps.params.outputs.job }}-cover.png
+          retention-days: 14
